@@ -5,6 +5,7 @@ import (
 
 	"istio.io/istio/pkg/kube/krt"
 	"istio.io/istio/pkg/ptr"
+	certificatesv1 "k8s.io/api/certificates/v1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/util/cert"
@@ -31,18 +32,37 @@ func Key(ref agentgateway.LocalCACertificateRef) string {
 	return ref.Key
 }
 
-// Resolve validates and normalizes the CA certificate selected by ref. The bundle is read from the
-// key named by ref.Key, or ca.crt when it is unset.
+// ClusterTrustBundle returns the trust bundle of the named ClusterTrustBundle. clusterTrustBundles is
+// nil when the cluster does not serve the ClusterTrustBundle API.
+func ClusterTrustBundle(
+	krtctx krt.HandlerContext,
+	clusterTrustBundles krt.Collection[*certificatesv1.ClusterTrustBundle],
+	name string,
+) (string, error) {
+	if clusterTrustBundles == nil {
+		return "", fmt.Errorf("the cluster does not serve the ClusterTrustBundle API")
+	}
+	bundle := ptr.Flatten(krt.FetchOne(krtctx, clusterTrustBundles, krt.FilterKey(name)))
+	if bundle == nil {
+		return "", fmt.Errorf("ClusterTrustBundle %s not found", name)
+	}
+	return bundle.Spec.TrustBundle, nil
+}
+
+// Resolve validates and normalizes the CA certificate selected by ref. A ConfigMap or Secret bundle
+// is read from the key named by ref.Key, or ca.crt when it is unset.
 func Resolve(
 	krtctx krt.HandlerContext,
 	configMaps krt.Collection[*corev1.ConfigMap],
 	secrets krt.Collection[*corev1.Secret],
+	clusterTrustBundles krt.Collection[*certificatesv1.ClusterTrustBundle],
 	namespace string,
 	ref agentgateway.LocalCACertificateRef,
 ) (string, error) {
 	nn := types.NamespacedName{Namespace: namespace, Name: string(ref.Name)}
 	kind := Kind(ref.Kind)
 	key := Key(ref)
+	source := fmt.Sprintf("%s %s key %q", kind, nn, key)
 	var caCRT []byte
 
 	switch kind {
@@ -66,17 +86,24 @@ func Resolve(
 		if !ok || len(caCRT) == 0 {
 			return "", fmt.Errorf("error extracting CA cert from Secret %s: missing key %q", nn, key)
 		}
+	case "ClusterTrustBundle":
+		bundle, err := ClusterTrustBundle(krtctx, clusterTrustBundles, string(ref.Name))
+		if err != nil {
+			return "", err
+		}
+		caCRT = []byte(bundle)
+		source = fmt.Sprintf("%s %s", kind, ref.Name)
 	default:
 		return "", fmt.Errorf("unsupported CA certificate reference kind %q", ref.Kind)
 	}
 
 	certificates, err := cert.ParseCertsPEM(caCRT)
 	if err != nil {
-		return "", fmt.Errorf("invalid CA certificate in %s %s key %q: %w", kind, nn, key, err)
+		return "", fmt.Errorf("invalid CA certificate in %s: %w", source, err)
 	}
 	normalized, err := cert.EncodeCertificates(certificates...)
 	if err != nil {
-		return "", fmt.Errorf("invalid CA certificate in %s %s key %q: %w", kind, nn, key, err)
+		return "", fmt.Errorf("invalid CA certificate in %s: %w", source, err)
 	}
 	return string(normalized), nil
 }

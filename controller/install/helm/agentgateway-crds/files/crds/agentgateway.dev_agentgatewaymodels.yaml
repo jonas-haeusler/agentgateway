@@ -2163,23 +2163,25 @@ spec:
                                             its workload trust bundle.
                                           items:
                                             description: Same-namespace ConfigMap
-                                              or Secret holding a PEM CA bundle.
+                                              or Secret, or a ClusterTrustBundle,
+                                              holding a PEM CA bundle.
                                             properties:
                                               key:
                                                 description: |-
-                                                  Key within the referenced source holding the PEM-encoded CA bundle.
+                                                  Key within the referenced ConfigMap or Secret holding the PEM-encoded CA bundle.
                                                   Omitted defaults to `ca.crt`.
                                                 maxLength: 253
                                                 minLength: 1
                                                 pattern: ^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$
                                                 type: string
                                               kind:
-                                                description: Kind of the referenced
-                                                  CA certificate source. Omitted defaults
-                                                  to ConfigMap.
+                                                description: |-
+                                                  Kind of the referenced CA certificate source. Omitted defaults to ConfigMap. A ClusterTrustBundle
+                                                  is selected by name and supplies its `spec.trustBundle`.
                                                 enum:
                                                 - ConfigMap
                                                 - Secret
+                                                - ClusterTrustBundle
                                                 type: string
                                               name:
                                                 description: Name of the referenced
@@ -2643,23 +2645,25 @@ spec:
                                             its workload trust bundle.
                                           items:
                                             description: Same-namespace ConfigMap
-                                              or Secret holding a PEM CA bundle.
+                                              or Secret, or a ClusterTrustBundle,
+                                              holding a PEM CA bundle.
                                             properties:
                                               key:
                                                 description: |-
-                                                  Key within the referenced source holding the PEM-encoded CA bundle.
+                                                  Key within the referenced ConfigMap or Secret holding the PEM-encoded CA bundle.
                                                   Omitted defaults to `ca.crt`.
                                                 maxLength: 253
                                                 minLength: 1
                                                 pattern: ^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$
                                                 type: string
                                               kind:
-                                                description: Kind of the referenced
-                                                  CA certificate source. Omitted defaults
-                                                  to ConfigMap.
+                                                description: |-
+                                                  Kind of the referenced CA certificate source. Omitted defaults to ConfigMap. A ClusterTrustBundle
+                                                  is selected by name and supplies its `spec.trustBundle`.
                                                 enum:
                                                 - ConfigMap
                                                 - Secret
+                                                - ClusterTrustBundle
                                                 type: string
                                               name:
                                                 description: Name of the referenced
@@ -3150,23 +3154,25 @@ spec:
                                             its workload trust bundle.
                                           items:
                                             description: Same-namespace ConfigMap
-                                              or Secret holding a PEM CA bundle.
+                                              or Secret, or a ClusterTrustBundle,
+                                              holding a PEM CA bundle.
                                             properties:
                                               key:
                                                 description: |-
-                                                  Key within the referenced source holding the PEM-encoded CA bundle.
+                                                  Key within the referenced ConfigMap or Secret holding the PEM-encoded CA bundle.
                                                   Omitted defaults to `ca.crt`.
                                                 maxLength: 253
                                                 minLength: 1
                                                 pattern: ^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$
                                                 type: string
                                               kind:
-                                                description: Kind of the referenced
-                                                  CA certificate source. Omitted defaults
-                                                  to ConfigMap.
+                                                description: |-
+                                                  Kind of the referenced CA certificate source. Omitted defaults to ConfigMap. A ClusterTrustBundle
+                                                  is selected by name and supplies its `spec.trustBundle`.
                                                 enum:
                                                 - ConfigMap
                                                 - Secret
+                                                - ClusterTrustBundle
                                                 type: string
                                               name:
                                                 description: Name of the referenced
@@ -3942,24 +3948,26 @@ spec:
                                         allowed with a `File` credential (use `file.root`). Defaults to system roots. `SPIFFE` uses
                                         its workload trust bundle.
                                       items:
-                                        description: Same-namespace ConfigMap or Secret
-                                          holding a PEM CA bundle.
+                                        description: Same-namespace ConfigMap or Secret,
+                                          or a ClusterTrustBundle, holding a PEM CA
+                                          bundle.
                                         properties:
                                           key:
                                             description: |-
-                                              Key within the referenced source holding the PEM-encoded CA bundle.
+                                              Key within the referenced ConfigMap or Secret holding the PEM-encoded CA bundle.
                                               Omitted defaults to `ca.crt`.
                                             maxLength: 253
                                             minLength: 1
                                             pattern: ^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$
                                             type: string
                                           kind:
-                                            description: Kind of the referenced CA
-                                              certificate source. Omitted defaults
-                                              to ConfigMap.
+                                            description: |-
+                                              Kind of the referenced CA certificate source. Omitted defaults to ConfigMap. A ClusterTrustBundle
+                                              is selected by name and supplies its `spec.trustBundle`.
                                             enum:
                                             - ConfigMap
                                             - Secret
+                                            - ClusterTrustBundle
                                             type: string
                                           name:
                                             description: Name of the referenced CA
@@ -4970,23 +4978,25 @@ spec:
                                             its workload trust bundle.
                                           items:
                                             description: Same-namespace ConfigMap
-                                              or Secret holding a PEM CA bundle.
+                                              or Secret, or a ClusterTrustBundle,
+                                              holding a PEM CA bundle.
                                             properties:
                                               key:
                                                 description: |-
-                                                  Key within the referenced source holding the PEM-encoded CA bundle.
+                                                  Key within the referenced ConfigMap or Secret holding the PEM-encoded CA bundle.
                                                   Omitted defaults to `ca.crt`.
                                                 maxLength: 253
                                                 minLength: 1
                                                 pattern: ^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$
                                                 type: string
                                               kind:
-                                                description: Kind of the referenced
-                                                  CA certificate source. Omitted defaults
-                                                  to ConfigMap.
+                                                description: |-
+                                                  Kind of the referenced CA certificate source. Omitted defaults to ConfigMap. A ClusterTrustBundle
+                                                  is selected by name and supplies its `spec.trustBundle`.
                                                 enum:
                                                 - ConfigMap
                                                 - Secret
+                                                - ClusterTrustBundle
                                                 type: string
                                               name:
                                                 description: Name of the referenced
@@ -5450,23 +5460,25 @@ spec:
                                             its workload trust bundle.
                                           items:
                                             description: Same-namespace ConfigMap
-                                              or Secret holding a PEM CA bundle.
+                                              or Secret, or a ClusterTrustBundle,
+                                              holding a PEM CA bundle.
                                             properties:
                                               key:
                                                 description: |-
-                                                  Key within the referenced source holding the PEM-encoded CA bundle.
+                                                  Key within the referenced ConfigMap or Secret holding the PEM-encoded CA bundle.
                                                   Omitted defaults to `ca.crt`.
                                                 maxLength: 253
                                                 minLength: 1
                                                 pattern: ^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$
                                                 type: string
                                               kind:
-                                                description: Kind of the referenced
-                                                  CA certificate source. Omitted defaults
-                                                  to ConfigMap.
+                                                description: |-
+                                                  Kind of the referenced CA certificate source. Omitted defaults to ConfigMap. A ClusterTrustBundle
+                                                  is selected by name and supplies its `spec.trustBundle`.
                                                 enum:
                                                 - ConfigMap
                                                 - Secret
+                                                - ClusterTrustBundle
                                                 type: string
                                               name:
                                                 description: Name of the referenced
@@ -6255,24 +6267,26 @@ spec:
                                         allowed with a `File` credential (use `file.root`). Defaults to system roots. `SPIFFE` uses
                                         its workload trust bundle.
                                       items:
-                                        description: Same-namespace ConfigMap or Secret
-                                          holding a PEM CA bundle.
+                                        description: Same-namespace ConfigMap or Secret,
+                                          or a ClusterTrustBundle, holding a PEM CA
+                                          bundle.
                                         properties:
                                           key:
                                             description: |-
-                                              Key within the referenced source holding the PEM-encoded CA bundle.
+                                              Key within the referenced ConfigMap or Secret holding the PEM-encoded CA bundle.
                                               Omitted defaults to `ca.crt`.
                                             maxLength: 253
                                             minLength: 1
                                             pattern: ^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$
                                             type: string
                                           kind:
-                                            description: Kind of the referenced CA
-                                              certificate source. Omitted defaults
-                                              to ConfigMap.
+                                            description: |-
+                                              Kind of the referenced CA certificate source. Omitted defaults to ConfigMap. A ClusterTrustBundle
+                                              is selected by name and supplies its `spec.trustBundle`.
                                             enum:
                                             - ConfigMap
                                             - Secret
+                                            - ClusterTrustBundle
                                             type: string
                                           name:
                                             description: Name of the referenced CA
@@ -6821,23 +6835,25 @@ spec:
                           allowed with a `File` credential (use `file.root`). Defaults to system roots. `SPIFFE` uses
                           its workload trust bundle.
                         items:
-                          description: Same-namespace ConfigMap or Secret holding
-                            a PEM CA bundle.
+                          description: Same-namespace ConfigMap or Secret, or a ClusterTrustBundle,
+                            holding a PEM CA bundle.
                           properties:
                             key:
                               description: |-
-                                Key within the referenced source holding the PEM-encoded CA bundle.
+                                Key within the referenced ConfigMap or Secret holding the PEM-encoded CA bundle.
                                 Omitted defaults to `ca.crt`.
                               maxLength: 253
                               minLength: 1
                               pattern: ^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$
                               type: string
                             kind:
-                              description: Kind of the referenced CA certificate source.
-                                Omitted defaults to ConfigMap.
+                              description: |-
+                                Kind of the referenced CA certificate source. Omitted defaults to ConfigMap. A ClusterTrustBundle
+                                is selected by name and supplies its `spec.trustBundle`.
                               enum:
                               - ConfigMap
                               - Secret
+                              - ClusterTrustBundle
                               type: string
                             name:
                               description: Name of the referenced CA certificate source.

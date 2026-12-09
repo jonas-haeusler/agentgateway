@@ -526,7 +526,7 @@ const (
 	InsecureTLSModeHostname InsecureTLSMode = "Hostname"
 )
 
-// Same-namespace ConfigMap or Secret holding a PEM CA bundle.
+// Same-namespace ConfigMap or Secret, or a ClusterTrustBundle, holding a PEM CA bundle.
 //
 // +structType=atomic
 type LocalCACertificateRef struct {
@@ -534,12 +534,13 @@ type LocalCACertificateRef struct {
 	// +required
 	Name gwv1.ObjectName `json:"name"`
 
-	// Kind of the referenced CA certificate source. Omitted defaults to ConfigMap.
-	// +kubebuilder:validation:Enum=ConfigMap;Secret
+	// Kind of the referenced CA certificate source. Omitted defaults to ConfigMap. A ClusterTrustBundle
+	// is selected by name and supplies its `spec.trustBundle`.
+	// +kubebuilder:validation:Enum=ConfigMap;Secret;ClusterTrustBundle
 	// +optional
 	Kind string `json:"kind,omitempty"`
 
-	// Key within the referenced source holding the PEM-encoded CA bundle.
+	// Key within the referenced ConfigMap or Secret holding the PEM-encoded CA bundle.
 	// Omitted defaults to `ca.crt`.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=253

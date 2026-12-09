@@ -12,25 +12,29 @@ import (
 	"time"
 
 	"istio.io/istio/pkg/kube/krt"
+	certificatesv1 "k8s.io/api/certificates/v1"
 	corev1 "k8s.io/api/core/v1"
 
 	"github.com/agentgateway/agentgateway/controller/api/v1alpha1/agentgateway"
 	"github.com/agentgateway/agentgateway/controller/pkg/agentgateway/cacert"
 )
 
-// TestResolveKinds covers selecting the ConfigMap or Secret a CA bundle is read from.
+// TestResolveKinds covers selecting the ConfigMap, Secret or ClusterTrustBundle a CA bundle is read
+// from.
 func TestResolveKinds(t *testing.T) {
 	const namespace = "default"
 	configMapCA := testCAPEM(t, 1)
 	secretCA := testCAPEM(t, 2)
+	clusterTrustBundleCA := testCAPEM(t, 3)
 
 	tests := []struct {
-		name      string
-		ref       agentgateway.LocalCACertificateRef
-		configMap *corev1.ConfigMap
-		secret    *corev1.Secret
-		want      []byte
-		wantErr   string
+		name                string
+		ref                 agentgateway.LocalCACertificateRef
+		configMap           *corev1.ConfigMap
+		secret              *corev1.Secret
+		clusterTrustBundles krt.Collection[*certificatesv1.ClusterTrustBundle]
+		want                []byte
+		wantErr             string
 	}{
 		{
 			name:      "ConfigMap",
@@ -74,6 +78,33 @@ func TestResolveKinds(t *testing.T) {
 			wantErr: `invalid CA certificate in Secret default/ca key "ca.crt"`,
 		},
 		{
+			name: "ClusterTrustBundle",
+			ref:  agentgateway.LocalCACertificateRef{Kind: "ClusterTrustBundle", Name: "ca"},
+			clusterTrustBundles: clusterTrustBundleCollection(&certificatesv1.ClusterTrustBundle{
+				Name: "ca", Spec: certificatesv1.ClusterTrustBundleSpec{TrustBundle: string(clusterTrustBundleCA)},
+			}),
+			want: clusterTrustBundleCA,
+		},
+		{
+			name:                "missing ClusterTrustBundle",
+			ref:                 agentgateway.LocalCACertificateRef{Kind: "ClusterTrustBundle", Name: "ca"},
+			clusterTrustBundles: clusterTrustBundleCollection(),
+			wantErr:             "ClusterTrustBundle ca not found",
+		},
+		{
+			name: "ClusterTrustBundle with invalid PEM",
+			ref:  agentgateway.LocalCACertificateRef{Kind: "ClusterTrustBundle", Name: "ca"},
+			clusterTrustBundles: clusterTrustBundleCollection(&certificatesv1.ClusterTrustBundle{
+				Name: "ca", Spec: certificatesv1.ClusterTrustBundleSpec{TrustBundle: "not pem"},
+			}),
+			wantErr: "invalid CA certificate in ClusterTrustBundle ca:",
+		},
+		{
+			name:    "ClusterTrustBundle API not served",
+			ref:     agentgateway.LocalCACertificateRef{Kind: "ClusterTrustBundle", Name: "ca"},
+			wantErr: "the cluster does not serve the ClusterTrustBundle API",
+		},
+		{
 			name:    "unsupported kind",
 			ref:     agentgateway.LocalCACertificateRef{Kind: "Service", Name: "ca"},
 			wantErr: `unsupported CA certificate reference kind "Service"`,
@@ -82,7 +113,7 @@ func TestResolveKinds(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := resolve(t, namespace, tt.ref, tt.configMap, tt.secret)
+			got, err := resolve(t, namespace, tt.ref, tt.configMap, tt.secret, tt.clusterTrustBundles)
 
 			if tt.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
@@ -161,7 +192,7 @@ func TestResolveKey(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := resolve(t, namespace, tt.ref, configMap, secret)
+			got, err := resolve(t, namespace, tt.ref, configMap, secret, nil)
 
 			if tt.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
@@ -185,6 +216,7 @@ func resolve(
 	ref agentgateway.LocalCACertificateRef,
 	configMap *corev1.ConfigMap,
 	secret *corev1.Secret,
+	clusterTrustBundles krt.Collection[*certificatesv1.ClusterTrustBundle],
 ) (string, error) {
 	t.Helper()
 	var configMaps []*corev1.ConfigMap
@@ -199,9 +231,14 @@ func resolve(
 		krt.TestingDummyContext{},
 		krt.NewStaticCollection(nil, configMaps, krt.WithName("cacert/ConfigMaps")),
 		krt.NewStaticCollection(nil, secrets, krt.WithName("cacert/Secrets")),
+		clusterTrustBundles,
 		namespace,
 		ref,
 	)
+}
+
+func clusterTrustBundleCollection(bundles ...*certificatesv1.ClusterTrustBundle) krt.Collection[*certificatesv1.ClusterTrustBundle] {
+	return krt.NewStaticCollection(nil, bundles, krt.WithName("cacert/ClusterTrustBundles"))
 }
 
 func testCAPEM(t *testing.T, serial int64) []byte {

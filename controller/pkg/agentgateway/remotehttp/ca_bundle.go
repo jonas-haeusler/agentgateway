@@ -23,6 +23,7 @@ func caBundleFromBackendTLSRefs(
 	krtctx krt.HandlerContext,
 	cfgmaps krt.Collection[*corev1.ConfigMap],
 	secrets krt.Collection[*corev1.Secret],
+	clusterTrustBundles krt.Collection[*certificatesv1.ClusterTrustBundle],
 	namespace string,
 	refs []agentgateway.LocalCACertificateRef,
 ) (*x509.CertPool, string, error) {
@@ -30,7 +31,7 @@ func caBundleFromBackendTLSRefs(
 	h := sha256.New()
 
 	for _, ref := range refs {
-		caCRT, err := cacert.Resolve(krtctx, cfgmaps, secrets, namespace, ref)
+		caCRT, err := cacert.Resolve(krtctx, cfgmaps, secrets, clusterTrustBundles, namespace, ref)
 		if err != nil {
 			return nil, "", err
 		}
@@ -77,14 +78,11 @@ func caBundleFromGatewayRefs(
 			}
 			source = nn.String()
 		case wellknown.ClusterTrustBundleGVK.GroupKind():
-			if clusterTrustBundles == nil {
-				return nil, "", fmt.Errorf("the cluster does not serve the ClusterTrustBundle API")
+			var err error
+			caCRT, err = cacert.ClusterTrustBundle(krtctx, clusterTrustBundles, string(ref.Name))
+			if err != nil {
+				return nil, "", err
 			}
-			bundle := ptr.Flatten(krt.FetchOne(krtctx, clusterTrustBundles, krt.FilterKey(string(ref.Name))))
-			if bundle == nil {
-				return nil, "", fmt.Errorf("ClusterTrustBundle %s not found", ref.Name)
-			}
-			caCRT = bundle.Spec.TrustBundle
 			source = string(ref.Name)
 		default:
 			return nil, "", fmt.Errorf("unsupported CA certificate reference kind %q", gk)

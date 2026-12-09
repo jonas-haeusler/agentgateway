@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"istio.io/istio/pkg/kube/krt"
 	"istio.io/istio/pkg/test"
+	certificatesv1 "k8s.io/api/certificates/v1"
 	corev1 "k8s.io/api/core/v1"
 	gwv1 "sigs.k8s.io/gateway-api/apis/v1"
 
@@ -166,6 +167,16 @@ func TestResolveCAReferenceKindsAndErrors(t *testing.T) {
 			ref:     agentgateway.LocalCACertificateRef{Name: "ca", Kind: "Secret"},
 			source:  &corev1.ConfigMap{Name: "ca", Namespace: namespace, Data: map[string]string{"ca.crt": string(validCA)}},
 			wantErr: "Secret default/ca not found",
+		},
+		{
+			name:   "ClusterTrustBundle",
+			ref:    agentgateway.LocalCACertificateRef{Name: testTrustBundleName, Kind: "ClusterTrustBundle"},
+			source: &certificatesv1.ClusterTrustBundle{Name: testTrustBundleName, Spec: certificatesv1.ClusterTrustBundleSpec{TrustBundle: string(validCA)}},
+		},
+		{
+			name:    "missing ClusterTrustBundle",
+			ref:     agentgateway.LocalCACertificateRef{Name: testTrustBundleName, Kind: "ClusterTrustBundle"},
+			wantErr: "ClusterTrustBundle " + testTrustBundleName + " not found",
 		},
 		{
 			name:    "unsupported kind",

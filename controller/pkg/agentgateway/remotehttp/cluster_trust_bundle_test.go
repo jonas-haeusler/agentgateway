@@ -17,7 +17,7 @@ import (
 	"github.com/agentgateway/agentgateway/controller/pkg/agentgateway/testutils"
 )
 
-const testTrustBundleName = "example.com:ca:primary-bundle"
+const testTrustBundleName = "primary-bundle"
 
 func TestResolveBackendTLSPolicyCAReferences(t *testing.T) {
 	const namespace = "default"

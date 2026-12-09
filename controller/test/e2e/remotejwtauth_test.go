@@ -36,6 +36,16 @@ func TestRemoteJwtAuth(tt *testing.T) {
 		}
 		testRemoteJwtAuthRoutePolicySvc(t, "secured-route-with-svc-cluster-trust-bundle.yaml")
 	})
+	t.Run("RoutePolicyBackendClusterTrustBundle", func(t base.Test) {
+		served, err := apiclient.ServesResource(t.E2EClusterContext().Client, wellknown.ClusterTrustBundleGVR)
+		if err != nil {
+			t.Fatalf("failed to discover the ClusterTrustBundle API: %v", err)
+		}
+		if !served {
+			t.Skip("cluster does not serve the ClusterTrustBundle API")
+		}
+		testRemoteJwtAuthRoutePolicySvc(t, "secured-route-with-backend-cluster-trust-bundle.yaml")
+	})
 	t.Run("RoutePolicySvc", func(t base.Test) {
 		testRemoteJwtAuthRoutePolicySvc(t, "secured-route-with-svc.yaml")
 	})

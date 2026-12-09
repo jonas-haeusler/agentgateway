@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"istio.io/istio/pkg/kube/krt"
+	certificatesv1 "k8s.io/api/certificates/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	gwv1 "sigs.k8s.io/gateway-api/apis/v1"
@@ -23,14 +24,16 @@ import (
 func TestTranslateBackendTLSCAReference(t *testing.T) {
 	configMapCA := testCAPEM(t, 1)
 	secretCA := testCAPEM(t, 2)
+	clusterTrustBundleCA := testCAPEM(t, 3)
 
 	tests := []struct {
-		name      string
-		ref       agentgateway.LocalCACertificateRef
-		configMap *corev1.ConfigMap
-		secret    *corev1.Secret
-		wantRoot  []byte
-		wantErr   string
+		name               string
+		ref                agentgateway.LocalCACertificateRef
+		configMap          *corev1.ConfigMap
+		secret             *corev1.Secret
+		clusterTrustBundle *certificatesv1.ClusterTrustBundle
+		wantRoot           []byte
+		wantErr            string
 	}{
 		{
 			name: "secret wins same-name collision",
@@ -140,6 +143,22 @@ func TestTranslateBackendTLSCAReference(t *testing.T) {
 			wantErr: `missing key "absent.pem"`,
 		},
 		{
+			name: "ClusterTrustBundle",
+			ref:  agentgateway.LocalCACertificateRef{Name: "ca", Kind: "ClusterTrustBundle"},
+			configMap: &corev1.ConfigMap{Name: "ca", Namespace: "default", Data: map[string]string{
+				"ca.crt": string(configMapCA),
+			}},
+			clusterTrustBundle: &certificatesv1.ClusterTrustBundle{
+				Name: "ca", Spec: certificatesv1.ClusterTrustBundleSpec{TrustBundle: string(clusterTrustBundleCA)},
+			},
+			wantRoot: clusterTrustBundleCA,
+		},
+		{
+			name:    "missing ClusterTrustBundle",
+			ref:     agentgateway.LocalCACertificateRef{Name: "ca", Kind: "ClusterTrustBundle"},
+			wantErr: "ClusterTrustBundle ca not found",
+		},
+		{
 			name:    "unsupported kind",
 			ref:     agentgateway.LocalCACertificateRef{Name: "ca", Kind: "Service"},
 			wantErr: "unsupported CA certificate reference kind",
@@ -148,7 +167,7 @@ func TestTranslateBackendTLSCAReference(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctx := backendTLSContext(t, tt.configMap, tt.secret)
+			ctx := backendTLSContext(t, tt.configMap, tt.secret, tt.clusterTrustBundle)
 			policies, err := TranslateInlineBackendPolicy(ctx, "default", &agentgateway.BackendFull{
 				TLS: &agentgateway.BackendTLS{CACertificateRefs: []agentgateway.LocalCACertificateRef{tt.ref}},
 			})
@@ -173,7 +192,7 @@ func TestTranslateBackendTLSCAReference(t *testing.T) {
 }
 
 func TestTranslateBackendTLSCAErrorUpdatesPolicyStatus(t *testing.T) {
-	collections := backendTLSContext(t, nil, nil).Collections
+	collections := backendTLSContext(t, nil, nil, nil).Collections
 	collections.Gateways = krt.NewStaticCollection[*gwv1.Gateway](nil, []*gwv1.Gateway{{
 		Name: "gateway", Namespace: "default",
 		Spec: gwv1.GatewaySpec{GatewayClassName: "agentgateway"},
@@ -212,7 +231,12 @@ func TestTranslateBackendTLSCAErrorUpdatesPolicyStatus(t *testing.T) {
 	}
 }
 
-func backendTLSContext(t *testing.T, configMap *corev1.ConfigMap, secret *corev1.Secret) PolicyCtx {
+func backendTLSContext(
+	t *testing.T,
+	configMap *corev1.ConfigMap,
+	secret *corev1.Secret,
+	clusterTrustBundle *certificatesv1.ClusterTrustBundle,
+) PolicyCtx {
 	t.Helper()
 	var configMaps []*corev1.ConfigMap
 	if configMap != nil {
@@ -222,10 +246,15 @@ func backendTLSContext(t *testing.T, configMap *corev1.ConfigMap, secret *corev1
 	if secret != nil {
 		secrets = []*corev1.Secret{secret}
 	}
+	var clusterTrustBundles []*certificatesv1.ClusterTrustBundle
+	if clusterTrustBundle != nil {
+		clusterTrustBundles = []*certificatesv1.ClusterTrustBundle{clusterTrustBundle}
+	}
 	collections := &AgwCollections{
-		ConfigMaps:     krt.NewStaticCollection[*corev1.ConfigMap](nil, configMaps, krt.WithName("plugins/backendTLSConfigMaps")),
-		Secrets:        krt.NewStaticCollection[*corev1.Secret](nil, secrets, krt.WithName("plugins/backendTLSSecrets")),
-		ControllerName: "agentgateway.dev/controller",
+		ConfigMaps:          krt.NewStaticCollection[*corev1.ConfigMap](nil, configMaps, krt.WithName("plugins/backendTLSConfigMaps")),
+		Secrets:             krt.NewStaticCollection[*corev1.Secret](nil, secrets, krt.WithName("plugins/backendTLSSecrets")),
+		ClusterTrustBundles: krt.NewStaticCollection[*certificatesv1.ClusterTrustBundle](nil, clusterTrustBundles, krt.WithName("plugins/backendTLSClusterTrustBundles")),
+		ControllerName:      "agentgateway.dev/controller",
 	}
 	return PolicyCtx{Krt: krt.TestingDummyContext{}, Collections: collections}
 }
